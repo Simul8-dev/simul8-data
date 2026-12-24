@@ -93,7 +93,14 @@ fn entry_json(entry: &WatchlistEntry) -> Value {
 pub async fn screen(
     State(state): State<AppState>,
     Path(subject): Path<String>,
-) -> Json<Value> {
+) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "watchlist-feed").await
+        {
+            return Err((status, msg));
+        }
+    }
     let needle = subject.trim().to_ascii_lowercase();
     let hit = ENTRIES.iter().find(|e| {
         e.name.to_ascii_lowercase() == needle
@@ -115,7 +122,7 @@ pub async fn screen(
     let run_id = record_simulated(&state, "watchlist-feed", json!({ "subject": subject }), response.clone(), if hit.is_some() { "hit" } else { "clear" }).await;
     let mut out = response;
     out["run_id"] = json!(run_id);
-    Json(out)
+    Ok(Json(out))
 }
 
 /// `POST /v1/watchlist/update` - land a scripted watchlist update (DATA-2).
@@ -130,6 +137,14 @@ pub async fn update(
     State(state): State<AppState>,
     Json(req): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "watchlist-feed").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let action = req
         .get("action")
         .and_then(|v| v.as_str())

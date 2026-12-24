@@ -134,6 +134,14 @@ pub async fn verify(
     State(state): State<AppState>,
     Json(req): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "mdoc-verifier").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let scene_word = req.get("scene").and_then(|v| v.as_str()).unwrap_or("approve");
     let scene = Scene::parse(scene_word)
         .ok_or((StatusCode::UNPROCESSABLE_ENTITY, format!("unknown scene '{scene_word}'")))?;

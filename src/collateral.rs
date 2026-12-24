@@ -87,6 +87,14 @@ pub async fn reading(
     State(state): State<AppState>,
     Json(req): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "collateral-feed").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let position = req.get("position").cloned().unwrap_or(Value::Null);
     let price = req.get("price").cloned().unwrap_or(Value::Null);
 
