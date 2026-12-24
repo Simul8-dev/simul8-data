@@ -40,7 +40,19 @@ pub async fn build_state(core: sentin8::shell::ServiceCore) -> anyhow::Result<Ap
             simul8::contracts::SimulatorFamily::Data,
             SIMULATORS,
             SCHEMA,
-        )),
+        )
+            .declaring(simul8::contracts::ProviderConfigDeclaration {
+                provider_kind: "watchlist".to_string(),
+                config_keys: vec!["endpoint".to_string()],
+                target: "compliance.watchlist.endpoint".to_string(),
+                description: "A compliance watchlist source endpoint".to_string(),
+            })
+            .declaring(simul8::contracts::ProviderConfigDeclaration {
+                provider_kind: "collateral".to_string(),
+                config_keys: vec!["endpoint".to_string()],
+                target: "lending.collateral.feed_endpoint".to_string(),
+                description: "A lending collateral feed endpoint".to_string(),
+            })),
         pool: core.pool.clone(),
         shell_config: core.config.clone(),
         workload_registry,
