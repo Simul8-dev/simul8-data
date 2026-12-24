@@ -84,13 +84,14 @@ impl Scene {
         }
     }
 
-    /// Whether the presentation is treated as live.
+    /// Whether the presentation is treated as live (`live` or `not_live`,
+    /// the bank's check vocabulary).
     #[must_use]
     pub fn liveness(&self) -> &'static str {
         match self {
             Self::Approve => "live",
             Self::Refer => "live",
-            Self::Reject => "replay",
+            Self::Reject => "not_live",
         }
     }
 
@@ -175,14 +176,22 @@ pub async fn verify(
 /// `GET /v1/mdoc/request` - describe the elements a verifier asks for.
 #[utoipa::path(get, path = "/v1/mdoc/request", tag = "mdoc",
     responses((status = 200, description = "The mdoc request description")))]
-pub async fn request_description() -> Json<Value> {
-    Json(json!({
+pub async fn request_description(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> Result<Json<Value>, (axum::http::StatusCode, String)> {
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "mdoc-verifier").await
+    {
+        return Err((status, msg));
+    }
+    Ok(Json(json!({
         "simulator": "mdoc-verifier",
         "doc_types": [DOC_TYPE_MDL, DOC_TYPE_PID],
         "namespace": NS_MDL,
         "elements": MDL_ELEMENTS,
         "engagement_methods": ENGAGEMENT_METHODS,
-    }))
+    })))
 }
 
 #[cfg(test)]
@@ -195,7 +204,7 @@ mod tests {
         assert_eq!(Scene::Refer.document_check(), "needs_review");
         assert_eq!(Scene::Reject.document_check(), "failed");
         assert_eq!(Scene::Approve.liveness(), "live");
-        assert_eq!(Scene::Reject.liveness(), "replay");
+        assert_eq!(Scene::Reject.liveness(), "not_live");
         assert_eq!(Scene::parse("reject"), Some(Scene::Reject));
         assert_eq!(Scene::parse("nope"), None);
     }

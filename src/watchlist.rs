@@ -57,19 +57,32 @@ pub const ENTRIES: &[WatchlistEntry] = &[
 #[utoipa::path(get, path = "/v1/watchlist/snapshot", tag = "watchlist",
     params(("kind" = Option<String>, Query, description = "sanction | pep")),
     responses((status = 200, description = "The watchlist snapshot")))]
-pub async fn snapshot(Query(q): Query<std::collections::HashMap<String, String>>) -> Json<Value> {
-    let kind = q.get("kind").cloned();
+pub async fn snapshot(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Query(q): Query<std::collections::HashMap<String, String>>,
+) -> Result<Json<Value>, (axum::http::StatusCode, String)> {
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "watchlist-feed").await
+    {
+        return Err((status, msg));
+    }
+    Ok(Json(snapshot_document(q.get("kind").map(|k| k.as_str()))))
+}
+
+/// Build the snapshot document for an optional `kind` filter.
+fn snapshot_document(kind: Option<&str>) -> Value {
     let entries: Vec<Value> = ENTRIES
         .iter()
-        .filter(|e| kind.as_deref().is_none_or(|k| e.kind == k))
+        .filter(|e| kind.is_none_or(|k| e.kind == k))
         .map(entry_json)
         .collect();
-    Json(json!({
+    json!({
         "simulator": "watchlist-feed",
         "snapshot_version": "simul8-1",
         "count": entries.len(),
         "entries": entries,
-    }))
+    })
 }
 
 fn entry_json(entry: &WatchlistEntry) -> Value {
@@ -176,9 +189,9 @@ mod tests {
 
     #[test]
     fn the_snapshot_serves_both_list_kinds() {
-        let js = tokio_test::block_on(snapshot(Query(Default::default())));
-        assert_eq!(js.0["count"], 2);
-        let kinds: Vec<&str> = js.0["entries"]
+        let js = snapshot_document(None);
+        assert_eq!(js["count"], 2);
+        let kinds: Vec<&str> = js["entries"]
             .as_array()
             .unwrap()
             .iter()
@@ -190,10 +203,8 @@ mod tests {
 
     #[test]
     fn the_kind_filter_narrows_the_snapshot() {
-        let mut q = std::collections::HashMap::new();
-        q.insert("kind".to_string(), "pep".to_string());
-        let js = tokio_test::block_on(snapshot(Query(q)));
-        assert_eq!(js.0["count"], 1);
-        assert_eq!(js.0["entries"][0]["kind"], "pep");
+        let js = snapshot_document(Some("pep"));
+        assert_eq!(js["count"], 1);
+        assert_eq!(js["entries"][0]["kind"], "pep");
     }
 }

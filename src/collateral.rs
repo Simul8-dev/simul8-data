@@ -160,15 +160,23 @@ pub fn older_observed(a: Option<&str>, b: Option<&str>) -> String {
 /// `GET /v1/collateral/instruments` - the deterministic instrument price table.
 #[utoipa::path(get, path = "/v1/collateral/instruments", tag = "collateral",
     responses((status = 200, description = "The instrument price table")))]
-pub async fn instruments() -> Json<Value> {
+pub async fn instruments(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> Result<Json<Value>, (axum::http::StatusCode, String)> {
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "collateral-feed").await
+    {
+        return Err((status, msg));
+    }
     let entries: Vec<Value> = INSTRUMENTS
         .iter()
         .map(|(symbol, price)| json!({ "symbol": symbol, "price": price }))
         .collect();
-    Json(json!({
+    Ok(Json(json!({
         "simulator": "collateral-feed",
         "instruments": entries,
-    }))
+    })))
 }
 
 #[cfg(test)]

@@ -66,6 +66,10 @@ pub async fn build_state(core: sentin8::shell::ServiceCore) -> anyhow::Result<Ap
         .ok()
         .and_then(|v| Uuid::parse_str(v.trim()).ok());
 
+    // Load this environment's opt-in at boot (best effort; the
+    // enabled rows below remain the gate authority).
+    simul8::runtime::boot_load_opt_in(&runtime, env_id).await;
+
     Ok(AppState { runtime, env_id })
 }
 
