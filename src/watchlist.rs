@@ -12,7 +12,7 @@
 //! deterministic lookup answer.
 
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
 use serde_json::{json, Value};
 
@@ -92,14 +92,14 @@ fn entry_json(entry: &WatchlistEntry) -> Value {
     responses((status = 200, description = "The screening result")))]
 pub async fn screen(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(subject): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "watchlist-feed").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "watchlist-feed")
+            .await
+    {
+        return Err((status, msg));
     }
     let needle = subject.trim().to_ascii_lowercase();
     let hit = ENTRIES.iter().find(|e| {
@@ -135,14 +135,14 @@ pub async fn screen(
               (status = 422, description = "Unknown action")))]
 pub async fn update(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "watchlist-feed").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "watchlist-feed")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let action = req

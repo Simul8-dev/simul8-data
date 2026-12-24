@@ -13,7 +13,7 @@
 //! unreadable, or a replay).
 
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
 use serde_json::{json, Value};
 
@@ -132,14 +132,14 @@ pub fn build_device_request(doc_type: &str, method: &str, nonce: &str) -> Value 
               (status = 422, description = "Unknown scene or method")))]
 pub async fn verify(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "mdoc-verifier").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "mdoc-verifier")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let scene_word = req.get("scene").and_then(|v| v.as_str()).unwrap_or("approve");
