@@ -1,0 +1,187 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Simul8:Data",
+    "description": "Simul8:Data - the identity verification, watchlist and collateral feed simulator",
+    "license": {
+      "name": "MIT OR Apache-2.0",
+      "identifier": "MIT OR Apache-2.0"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/collateral/instruments": {
+      "get": {
+        "tags": [
+          "collateral"
+        ],
+        "summary": "`GET /v1/collateral/instruments` - the deterministic instrument price table.",
+        "operationId": "instruments",
+        "responses": {
+          "200": {
+            "description": "The instrument price table"
+          }
+        }
+      }
+    },
+    "/v1/collateral/reading": {
+      "post": {
+        "tags": [
+          "collateral"
+        ],
+        "summary": "`POST /v1/collateral/reading` - compute one collateral reading from a\nposition and a price snapshot (DATA-4).",
+        "description": "# Errors\nReturns 422 when a value is not a decimal number or the symbols differ.",
+        "operationId": "reading",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The computed reading"
+          },
+          "422": {
+            "description": "Malformed position or price"
+          }
+        }
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "`GET /v1/health` - liveness probe.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Service is alive"
+          }
+        }
+      }
+    },
+    "/v1/mdoc/request": {
+      "get": {
+        "tags": [
+          "mdoc"
+        ],
+        "summary": "`GET /v1/mdoc/request` - describe the elements a verifier asks for.",
+        "operationId": "request_description",
+        "responses": {
+          "200": {
+            "description": "The mdoc request description"
+          }
+        }
+      }
+    },
+    "/v1/mdoc/verify": {
+      "post": {
+        "tags": [
+          "mdoc"
+        ],
+        "summary": "`POST /v1/mdoc/verify` - verify one mdoc presentation scene (DATA-1).",
+        "description": "# Errors\nReturns 422 when the scene word or the engagement method is unknown.",
+        "operationId": "verify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Presentation verified"
+          },
+          "422": {
+            "description": "Unknown scene or method"
+          }
+        }
+      }
+    },
+    "/v1/watchlist/screen/{subject}": {
+      "get": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "`GET /v1/watchlist/screen/{subject}` - screen one subject against the\nsnapshot (DATA-2).",
+        "description": "A `sensitive` query flag (or a subject matching a name or alias\ncase-insensitively) returns a hit; otherwise the subject is clear.",
+        "operationId": "screen",
+        "parameters": [
+          {
+            "name": "subject",
+            "in": "path",
+            "description": "The subject name to screen",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The screening result"
+          }
+        }
+      }
+    },
+    "/v1/watchlist/snapshot": {
+      "get": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "`GET /v1/watchlist/snapshot` - the full watchlist snapshot.",
+        "description": "Supports an optional `kind` filter (`sanction` or `pep`).",
+        "operationId": "snapshot",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "sanction | pep",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The watchlist snapshot"
+          }
+        }
+      }
+    },
+    "/v1/watchlist/update": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "`POST /v1/watchlist/update` - land a scripted watchlist update (DATA-2).",
+        "description": "# Errors\nReturns 422 when the action is not a known update verb.",
+        "operationId": "update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Update recorded"
+          },
+          "422": {
+            "description": "Unknown action"
+          }
+        }
+      }
+    }
+  },
+  "components": {}
+}
